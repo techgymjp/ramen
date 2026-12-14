@@ -12,16 +12,32 @@ window.Sound = {
   resume() { try { if (actx && actx.state === 'suspended' && !document.hidden) actx.resume(); } catch (e) { /* 続行 */ } },
 };
 
-// ===================== 言語（日本語 / English） =====================
-// ?lang=en / ?lang=ja、前回選んだ言語、端末の言語の順で決める
+// ===================== 言語（15 言語） =====================
+// 日本語と英語はこのファイル、ほかの言語は lang/<言語>.js（window.L10N）に訳を置く
+const LANGS = [
+  ['ja', '日本語'], ['en', 'English'], ['es', 'Español'], ['pt', 'Português'], ['de', 'Deutsch'],
+  ['fr', 'Français'], ['it', 'Italiano'], ['ko', '한국어'], ['zh-TW', '繁體中文'], ['id', 'Bahasa Indonesia'],
+  ['ru', 'Русский'], ['vi', 'Tiếng Việt'], ['tr', 'Türkçe'], ['th', 'ไทย'], ['ar', 'العربية'],
+];
+const RTL_LANGS = ['ar'];
+// 「pt-BR」「zh-Hant-TW」「in」などを、このゲームの言語コードにそろえる
+function normLang(v) {
+  if (!v) return null;
+  const l = String(v).toLowerCase();
+  if (l.startsWith('zh')) return 'zh-TW';
+  const k = l.split(/[-_]/)[0] === 'in' ? 'id' : l.split(/[-_]/)[0];
+  return LANGS.some(([c]) => c === k) ? k : null;
+}
+// ?lang=、前回選んだ言語、端末の言語の順で決める（どれにも当たらなければ英語）
 let LANG = (() => {
   try {
-    const q = new URLSearchParams(location.search).get('lang');
-    if (q === 'en' || q === 'ja') return q;
-    const s = localStorage.getItem('ramen-lang');
-    if (s === 'en' || s === 'ja') return s;
+    const q = normLang(new URLSearchParams(location.search).get('lang'));
+    if (q) return q;
+    const s = normLang(localStorage.getItem('ramen-lang'));
+    if (s) return s;
   } catch (e) { /* 読めなくても続行 */ }
-  return /^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en';
+  for (const l of navigator.languages || [navigator.language]) { const n = normLang(l); if (n) return n; }
+  return 'en';
 })();
 const EN = {
   'ラーメン': 'Ramen', 'チャーシューメン': 'Chashu Ramen', 'ネギラーメン': 'Negi Ramen', 'ネギチャーシューメン': 'Negi Chashu Ramen',
@@ -71,11 +87,45 @@ const EN = {
   'store.android': 'Android app (Google Play)',
   '開店！': 'Open shop!', '遊び方': 'How to play', 'もどる': 'Back', '行列': 'Line',
   '冷やし中華はじめました': 'Cold noodles<br>now served',
+  'hud.people': '',
+  'fmt.already': '{0} is already on',
+  'fmt.served': '{0} bowls (fast & tasty: {1})',
+  'fmt.garbage': '{0} (loss {1})',
+  'fmt.shareProfit': 'Profit {0} · {1} bowls (fast & tasty: {2})',
+  'fmt.recalls': 'Called back {0}',
+  'hashtag': 'RamenShopWithALine',
+  'lang.label': 'Language',
+  'help.html': `<h1>How to play</h1>
+    <p>Make ramen exactly as each customer at the counter orders, and serve it!
+    Happy customers raise your rating, and the line gets longer and longer.</p>
+    <h2>What to tap</h2>
+    <ul>
+      <li>🥛 Tap the <b>glasses</b> on the tray → water goes to a customer who needs it. Ramen is hot, so <b>customers won't eat without water</b>. When a glass is empty, tap the <b>glasses or the customer</b> to refill it</li>
+      <li>🍜 Tap an empty hole in the <b>noodle boiler</b> to <b>add noodles</b> (up to 6 at once)</li>
+      <li>🥣 An empty <b>bowl</b> appears for each customer. Tap it to <b>pour soup</b> (noodles need soup first)</li>
+      <li>🔔 When a basket goes <b>Beep!</b>, tap it to <b>take the noodles out</b> (they're drained into a bowl with soup)</li>
+      <li>🥩 Tap <b>Chashu</b> or <b>Negi</b> on the right → one serving flies into the selected bowl</li>
+      <li>🙋 When the ramen is done, it <b>flies to the customer automatically</b></li>
+    </ul>
+    <h2>Menu</h2>
+    <table>{0}</table>
+    <h2>Things that get wasted</h2>
+    <ul>
+      <li><b>Overcooked noodles</b> left in the boiler after the beep</li>
+      <li>Ramen with a <b>topping that wasn't ordered</b> (e.g. chashu on Negi Ramen)</li>
+      <li>Ramen whose customer left before it was served</li>
+    </ul>
+    <p class="keys-help" style="font-size:12px;color:#666">Keys: M music / G water / Q add noodles / W take noodles out / A chashu / S negi / 1–6 refill the empty glass at seat 1–6</p>`,
 };
+const L10N = window.L10N || {};
 // 日本語の文をそのまま鍵にして英語に訳す（{0} などは引数で埋める）
 function T(key, ...args) {
-  let s = LANG === 'en' && EN[key] != null ? EN[key] : key;
-  if (LANG === 'ja' && /^(slip|rank|top|store)\./.test(key)) s = JA_ONLY[key];
+  let s;
+  if (LANG === 'ja') s = JA_ONLY[key] != null ? JA_ONLY[key] : key;
+  else {
+    const d = L10N[LANG] || {};
+    s = d[key] != null ? d[key] : EN[key] != null ? EN[key] : key;
+  }
   args.forEach((v, k) => { s = s.split('{' + k + '}').join(v); });
   return s;
 }
@@ -85,6 +135,15 @@ const JA_ONLY = {
   'rank.normal': '🥉 ふつうのラーメン屋', 'rank.trainee': '🍥 修行中の見習い',
   'top.small': '行列のできる', 'top.big': 'ラーメン店', 'top.lead': '注文どおりにラーメンを作って、行列をさばこう！',
   'store.android': 'Android アプリ版（Google Play）',
+  'hud.people': '人',
+  'fmt.already': '{0}はもうのっています',
+  'fmt.served': '{0}杯（早くておいしい！ {1}杯）',
+  'fmt.garbage': '{0}個（廃棄ロス {1}）',
+  'fmt.shareProfit': '利益 {0}・{1}杯（早くておいしい！ {2}杯）',
+  'fmt.recalls': '呼び戻し {0}回',
+  'hashtag': '行列のできるラーメン店',
+  'lang.label': '言語',
+  '{0}人': '{0}人', '{0}個': '{0}個',
 };
 function setLang(l) {
   LANG = l;
@@ -94,16 +153,20 @@ function setLang(l) {
 // HTML に直接書いてある文字を切りかえる
 function applyStaticText() {
   document.documentElement.lang = LANG;
+  // アラビア語は文字の部分（パネル・お知らせ・呼び戻しボタン）だけ右から左にする。お店の配置は左右反転しない
+  const dir = RTL_LANGS.includes(LANG) ? 'rtl' : 'ltr';
+  for (const id of ['overlay', 'toast', 'recallBtn']) { const el = document.getElementById(id); if (el) el.dir = dir; }
   document.title = T('行列のできるラーメン店');
   const set = (sel, html) => { const el = document.querySelector(sel); if (el) el.innerHTML = html; };
   set('#lblRep', T('評判'));
   set('#lblLine', T('行列'));
-  set('#lblPpl', LANG === 'en' ? '' : '人');
+  set('#lblPpl', T('hud.people'));
   set('#lblTrash', T('ゴミ'));
-  set('.harigami', T('冷やし中華はじめました').replace('冷やし中華はじめました', '冷やし中華<br>はじめました'));
+  set('.harigami', LANG === 'ja' ? '冷やし中華<br>はじめました' : T('冷やし中華はじめました'));
   const ml = document.getElementById('menulist');
   if (ml && typeof buildMenuBoard === 'function') buildMenuBoard();
-  document.body.classList.toggle('lang-en', LANG === 'en');
+  document.body.classList.toggle('lang-en', LANG !== 'ja');   // 日本語以外は横書きのレイアウト
+  for (const [c] of LANGS) document.body.classList.toggle('lang-' + c, LANG === c);
 }
 
 // ===================== 設定 =====================
@@ -830,7 +893,7 @@ function addTopping(key) {
   if (!b.men) { toast(T('先に麺をどんぶりに入れよう')); return; }
   const name = TOPPINGS.find((t) => t.key === key).name;
   // 同じ具はもうのっていれば、2回目はのせない（連打してもゴミにならない）
-  if (b.tops[key] > 0) { toast(LANG === 'en' ? `${T(name)} is already on` : `${name}はもうのっています`); return; }
+  if (b.tops[key] > 0) { toast(T('fmt.already', T(name))); return; }
   sfx.tap();
   b.tops[key] = 1;
   b.fly[key] = 1;   // 全部着地するまでは描かない
@@ -1222,8 +1285,8 @@ function wbrName(name) {
 // 壁に貼った短冊メニュー（縦書き、値段は漢数字。英語では英語名と ¥ の値段）
 function buildMenuBoard() {
   $('menulist').innerHTML = Object.values(MENU).map((m) => {
-    const name = LANG === 'en' ? T(m.name) : m.name.replace('ネギチャ', 'ネギ<br>チャ');
-    const price = LANG === 'en' ? yen(m.price) : kanjiYen(m.price);
+    const name = LANG !== 'ja' ? T(m.name) : m.name.replace('ネギチャ', 'ネギ<br>チャ');
+    const price = LANG !== 'ja' ? yen(m.price) : kanjiYen(m.price);
     return `<div class="tanzaku"><span class="t-name">${name}</span><span class="t-price">${price}</span></div>`;
   }).join('');
 }
@@ -1237,7 +1300,7 @@ function kanjiYen(n) {
 
 function recipeText(rec) {
   const names = TOPPINGS.filter((t) => rec[t.key]).map((t) => t.name);
-  if (LANG === 'en') return names.length ? names.map((n) => T(n)).join(' + ') + T('を1タップ') : T('そのまま');
+  if (LANG !== 'ja') return names.length ? names.map((n) => T(n)).join(' + ') + T('を1タップ') : T('そのまま');
   return names.length ? names.join('・') + 'を1タップ' : 'そのまま';
 }
 
@@ -1620,10 +1683,10 @@ function endGame() {
     <div class="result-big">${rank(S.rep, S.money)}</div>
     <div class="result-big">${T('利益')} ${yen(S.money)} ${isBest ? T('🎉 新記録！') : ''}</div>
     <table>
-      <tr><th>${T('提供数')}</th><td>${LANG === 'en' ? `${S.served} bowls (fast & tasty: ${S.perfect})` : `${S.served}杯（早くておいしい！ ${S.perfect}杯）`}</td></tr>
+      <tr><th>${T('提供数')}</th><td>${T('fmt.served', S.served, S.perfect)}</td></tr>
       <tr><th>${T('怒って帰った客')}</th><td>${T('{0}人', S.angry)}</td></tr>
       <tr><th>${T('行列をあきらめた客')}</th><td>${T('{0}人', S.walked)}</td></tr>
-      <tr><th>${T('ゴミ')}</th><td>${LANG === 'en' ? `${S.garbage} (loss ${yen(S.waste)})` : `${S.garbage}個（廃棄ロス ${yen(S.waste)}）`}</td></tr>
+      <tr><th>${T('ゴミ')}</th><td>${T('fmt.garbage', S.garbage, yen(S.waste))}</td></tr>
       <tr><th>${T('評判')}</th><td>${S.rep.toFixed(1)} / 5.0</td></tr>
       ${S.recalls ? `<tr><th>${T('呼び戻し')}</th><td>${T('{0}回', S.recalls)}</td></tr>` : ''}
       <tr><th>${T('最高利益')}</th><td>${yen(Math.max(best, S.money))}</td></tr>
@@ -1642,11 +1705,9 @@ function endGame() {
   $('startBtn').addEventListener('click', () => withInterstitial(startGame));
   // シェア：スマホは共有メニュー、使えないときは文章をコピー。X には直接ポストもできる
   const url = SHARE_URL;   // シェアするページ（ゲームの紹介記事）
-  const text = LANG === 'en'
-    ? `🍜 ${T('行列のできるラーメン店')}\n${rank(S.rep, S.money)}\nProfit ${yen(S.money)} · ${S.served} bowls (fast & tasty: ${S.perfect})\nRating ${'★'.repeat(Math.round(S.rep))}${'☆'.repeat(5 - Math.round(S.rep))} ${S.rep.toFixed(1)}`
-    : `🍜 行列のできるラーメン店\n${rank(S.rep, S.money)}\n利益 ${yen(S.money)}・${S.served}杯（早くておいしい！ ${S.perfect}杯）\n評判 ${'★'.repeat(Math.round(S.rep))}${'☆'.repeat(5 - Math.round(S.rep))} ${S.rep.toFixed(1)}`;
-  const shareText = S.recalls ? text + (LANG === 'en' ? `\nCalled back ${S.recalls}` : `\n呼び戻し ${S.recalls}回`) : text;
-  $('shareX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText + '\n') + '&url=' + encodeURIComponent(url) + '&hashtags=' + encodeURIComponent(LANG === 'en' ? 'RamenShopWithALine' : '行列のできるラーメン店');
+  const text = `🍜 ${T('行列のできるラーメン店')}\n${rank(S.rep, S.money)}\n${T('fmt.shareProfit', yen(S.money), S.served, S.perfect)}\n${T('評判')} ${'★'.repeat(Math.round(S.rep))}${'☆'.repeat(5 - Math.round(S.rep))} ${S.rep.toFixed(1)}`;
+  const shareText = S.recalls ? text + '\n' + T('fmt.recalls', S.recalls) : text;
+  $('shareX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText + '\n') + '&url=' + encodeURIComponent(url) + '&hashtags=' + encodeURIComponent(T('hashtag'));
   $('shareBtn').addEventListener('click', async () => {
     const nativeShare = plugin('Share');   // アプリでは Android の共有メニュー
     if (nativeShare) {
@@ -1683,8 +1744,7 @@ function showTitle() {
   $('panel').innerHTML = `
     <div class="top-noren"><span>ら</span><span>ー</span><span>め</span><span>ん</span></div>
     <div class="lang-switch">
-      <button class="lang-btn${LANG === 'ja' ? ' on' : ''}" data-lang="ja">日本語</button>
-      <button class="lang-btn${LANG === 'en' ? ' on' : ''}" data-lang="en">English</button>
+      <label>🌐 <select id="langSel" aria-label="${T('lang.label')}">${LANGS.map(([c, n]) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     </div>
     <h1 class="top-title">${T('top.small')}<br><span>${T('top.big')}</span></h1>
     <div class="top-hero">
@@ -1696,7 +1756,7 @@ function showTitle() {
     <button class="btn" id="startBtn">${T('開店！')}</button>
     <button class="btn sub" id="helpBtn">${T('遊び方')}</button>
     ${storeLink}`;
-  document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => { setLang(b.dataset.lang); showTitle(); }));
+  $('langSel').addEventListener('change', (e) => { setLang(e.target.value); showTitle(); });
   $('startBtn').addEventListener('click', () => withInterstitial(startGame));
   $('helpBtn').addEventListener('click', showHelp);
   // アプリでは、バージョン・プライバシーポリシー・（必要な地域では）広告の設定を出す
@@ -1707,7 +1767,7 @@ function showTitle() {
       <a href="#" id="privacyLink">${T('プライバシーポリシー')}</a>
       <a href="#" id="adPrivacyLink" hidden>${T('広告の設定')}</a>`;
     $('panel').appendChild(info);
-    $('privacyLink').addEventListener('click', (e) => { e.preventDefault(); window.open(PRIVACY_URL[LANG], '_blank'); });
+    $('privacyLink').addEventListener('click', (e) => { e.preventDefault(); window.open(PRIVACY_URL[LANG === 'ja' ? 'ja' : 'en'], '_blank'); });
     $('adPrivacyLink').addEventListener('click', (e) => { e.preventDefault(); Ads.showPrivacyOptions(); });
     Ads.initDone.then(() => { const a = $('adPrivacyLink'); if (a && Ads.privacyOptionsRequired) a.hidden = false; });
   }
@@ -1720,32 +1780,11 @@ function showHelp() {
   const menuRows = Object.values(MENU).map((m) =>
     `<tr><td>${T(m.name)}</td><td>${recipeText(m.rec)}</td><td>${yen(m.price)}</td></tr>`).join('');
   $('panel').className = 'panel';
-  if (LANG === 'en') {
-    $('panel').innerHTML = `
-    <h1>How to play</h1>
-    <p>Make ramen exactly as each customer at the counter orders, and serve it!
-    Happy customers raise your rating, and the line gets longer and longer.</p>
-    <h2>What to tap</h2>
-    <ul>
-      <li>🥛 Tap the <b>glasses</b> on the tray → water goes to a customer who needs it. Ramen is hot, so <b>customers won't eat without water</b>. When a glass is empty, tap the <b>glasses or the customer</b> to refill it</li>
-      <li>🍜 Tap an empty hole in the <b>noodle boiler</b> to <b>add noodles</b> (up to 6 at once)</li>
-      <li>🥣 An empty <b>bowl</b> appears for each customer. Tap it to <b>pour soup</b> (noodles need soup first)</li>
-      <li>🔔 When a basket goes <b>Beep!</b>, tap it to <b>take the noodles out</b> (they're drained into a bowl with soup)</li>
-      <li>🥩 Tap <b>Chashu</b> or <b>Negi</b> on the right → one serving flies into the selected bowl</li>
-      <li>🙋 When the ramen is done, it <b>flies to the customer automatically</b></li>
-    </ul>
-    <h2>Menu</h2>
-    <table>${menuRows}</table>
-    <h2>Things that get wasted</h2>
-    <ul>
-      <li><b>Overcooked noodles</b> left in the boiler after the beep</li>
-      <li>Ramen with a <b>topping that wasn't ordered</b> (e.g. chashu on Negi Ramen)</li>
-      <li>Ramen whose customer left before it was served</li>
-    </ul>
-    <p class="keys-help" style="font-size:12px;color:#666">Keys: M music / G water / Q add noodles / W take noodles out / A chashu / S negi / 1–6 refill the empty glass at seat 1–6</p>
+  if (LANG !== 'ja') {
+    $('panel').innerHTML = `${T('help.html', menuRows)}
     <div class="btn-row">
-      <button class="btn sub" id="backBtn">Back</button>
-      <button class="btn" id="startBtn">Open shop!</button>
+      <button class="btn sub" id="backBtn">${T('もどる')}</button>
+      <button class="btn" id="startBtn">${T('開店！')}</button>
     </div>`;
   } else {
   $('panel').innerHTML = `

@@ -8,7 +8,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out);
 for (const item of [
   'index.html', 'style.css',
-  'game.js', 'bowl3d.js', 'bgm.js', 'ads.js', 'vendor',
+  'game.js', 'bowl3d.js', 'bgm.js', 'ads.js', 'vendor', 'lang',
 ]) {
   const src = path.join(root, item);
   if (fs.existsSync(src)) fs.cpSync(src, path.join(out, item), { recursive: true });

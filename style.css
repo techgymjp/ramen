@@ -916,6 +916,8 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .lang-switch { display: flex; justify-content: center; gap: 6px; margin: 2px 0 2px; }
 .lang-btn { font: inherit; font-size: 12px; font-weight: bold; padding: 2px 12px; border-radius: 12px; border: 1px solid #8a5a2b; background: #fff; color: #8a5a2b; cursor: pointer; }
 .lang-btn.on { background: #8a5a2b; color: #fff; }
+.lang-switch label { font-size: 13px; color: #8a5a2b; }
+#langSel { font: inherit; font-size: 13px; font-weight: bold; padding: 3px 8px; border-radius: 12px; border: 1px solid #8a5a2b; background: #fff; color: #8a5a2b; cursor: pointer; max-width: 200px; }
 .lang-en .top-title span { letter-spacing: 1px; font-size: 32px; }
 .lang-en .t-name { letter-spacing: 0 !important; font-family: "Georgia", serif; }
 .lang-en .slip .nm { letter-spacing: 0; }
