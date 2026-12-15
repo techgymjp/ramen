@@ -523,7 +523,7 @@ kbd { font-family: inherit; }
 
 /* トップページ */
 .panel.top { text-align: center; padding-top: 0; overflow-x: hidden; background: radial-gradient(#fffaf0, #f6e3c3); }
-.top-noren { display: flex; justify-content: center; gap: 4px; margin: 0 -20px 6px; }
+.top-noren { direction: ltr; display: flex; justify-content: center; gap: 4px; margin: 0 -20px 6px; }
 .top-noren span {
   width: 54px; height: 46px; background: #1e2f6b; color: #fff; font-weight: bold; font-size: 20px;
   display: flex; align-items: center; justify-content: center; border-radius: 0 0 6px 6px;
