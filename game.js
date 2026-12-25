@@ -172,7 +172,7 @@ function applyStaticText() {
 // ===================== 設定 =====================
 const DAY_LEN = 180;          // 営業時間（実時間・秒）
 const SEAT_COUNT = 6;          // カウンター6席（どんぶりも3列×2行）
-const SHARE_URL = 'https://techgym.jp/column/claude-code-game-ramen/';
+const SHARE_URL = 'https://techgymjp.github.io/ramen/';   // シェアするのは Web 版のゲーム（GitHub Pages）
 const CUP_COUNT = 3;            // トレーに並べるコップの数（見た目）
 const POT_CAP = 6;            // 麺茹で機のてぼ（麺かご）の数
 const BOIL_TIME = 6;          // 茹で上がりまでの秒数（ピピッと鳴る）
@@ -1704,10 +1704,13 @@ function endGame() {
   $('topBtn').addEventListener('click', () => withInterstitial(showTitle));
   $('startBtn').addEventListener('click', () => withInterstitial(startGame));
   // シェア：スマホは共有メニュー、使えないときは文章をコピー。X には直接ポストもできる
-  const url = SHARE_URL;   // シェアするページ（ゲームの紹介記事）
+  const url = SHARE_URL;   // シェアするページ（Web 版のゲーム）
   const text = `🍜 ${T('行列のできるラーメン店')}\n${rank(S.rep, S.money)}\n${T('fmt.shareProfit', yen(S.money), S.served, S.perfect)}\n${T('評判')} ${'★'.repeat(Math.round(S.rep))}${'☆'.repeat(5 - Math.round(S.rep))} ${S.rep.toFixed(1)}`;
-  const shareText = S.recalls ? text + '\n' + T('fmt.recalls', S.recalls) : text;
-  $('shareX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText + '\n') + '&url=' + encodeURIComponent(url) + '&hashtags=' + encodeURIComponent(T('hashtag'));
+  const shareBody = S.recalls ? text + '\n' + T('fmt.recalls', S.recalls) : text;
+  // ハッシュタグ：ゲーム名（各言語）と #techgym。X では hashtags に渡し、ほかの共有先では本文の最後に付ける
+  const tags = [...new Set([T('hashtag'), 'techgym'])];
+  const shareText = shareBody + '\n' + tags.map((t) => '#' + t).join(' ');
+  $('shareX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareBody + '\n') + '&url=' + encodeURIComponent(url) + '&hashtags=' + encodeURIComponent(tags.join(','));
   $('shareBtn').addEventListener('click', async () => {
     const nativeShare = plugin('Share');   // アプリでは Android の共有メニュー
     if (nativeShare) {
